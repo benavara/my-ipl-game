@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - IPL Arena</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #0b132b; color: white; height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .login-card { background: #1c2541; padding: 40px; border-radius: 20px; border: 1px solid #3a506b; width: 100%; max-width: 400px; text-align: center; }
+        .btn-info { background-color: #5bc0be; border: none; font-weight: bold; color: #0b132b; }
+        .form-control { background: #0b132b; color: white; border: 1px solid #3a506b; }
+    </style>
+</head>
+<body>
+    <div class="login-card shadow-lg">
+        <h2 class="mb-4 text-info">🏏 IPL Quiz Arena</h2>
+        <form action="/login" method="POST">
+            <input type="text" name="username" class="form-control mb-4 p-3" placeholder="Enter Your Name" required>
+            <button type="submit" class="btn btn-info w-100 p-3">ENTER ARENA</button>
+        </form>
+    </div>
+</body>
+</html>

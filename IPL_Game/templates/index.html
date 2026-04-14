@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>IPL Guessing Game</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #0b132b; color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; flex-direction: column; margin: 0; }
+        .game-card { background: #1c2541; padding: 30px; border-radius: 20px; text-align: center; width: 400px; border: 1px solid #3a506b; }
+        .player-img { width: 100%; border-radius: 15px; filter: blur(3.5px); transition: 0.5s; }
+        .revealed { filter: blur(0px); }
+        .text-info { color: #5bc0be !important; }
+    </style>
+</head>
+<body>
+
+    <div class="game-card shadow-lg" id="gameArea">
+        <div class="d-flex justify-content-between mb-3">
+            <small class="text-info">Player: {{ user }}</small>
+            <small class="text-success">Score: <span id="scoreVal">0</span> / {{ total }}</small>
+        </div>
+
+        {% if finished %}
+            <h2 class="text-info">🏆 Quiz Complete!</h2>
+            <h4 class="my-4" id="finalResult"></h4>
+            <button class="btn btn-primary w-100" onclick="resetGame()">Play Again</button>
+        {% else %}
+            <h3>Who is this?</h3>
+            <img src="{{ url_for('static', filename='images/' + player['image_filename']) }}" id="pImg" class="player-img my-3">
+            <p class="text-info"><i>Hint: {{ player['hint'] }}</i></p>
+            <input type="text" id="userInput" class="form-control mb-3" placeholder="Enter name..." autofocus>
+            <button class="btn btn-primary w-100 mb-2" onclick="sendGuess()">Submit</button>
+            <h4 id="resultMsg" class="mt-3"></h4>
+            <button id="nextBtn" class="btn btn-success w-100 d-none" onclick="location.reload()">Next Player</button>
+        {% endif %}
+    </div>
+
+    <audio id="successSound" src="{{ url_for('static', filename='sounds/correct.mp3') }}"></audio>
+    <audio id="errorSound" src="{{ url_for('static', filename='sounds/wrong.mp3') }}"></audio>
+
+    <script>
+        // Initialize Score
+        let currentScore = parseInt(localStorage.getItem('ipl_score') || 0);
+        const scoreSpan = document.getElementById('scoreVal');
+        if(scoreSpan) scoreSpan.innerText = currentScore;
+        
+        // Show score on the final screen
+        const finalDisplay = document.getElementById('finalResult');
+        if(finalDisplay) finalDisplay.innerText = "Your Final Score: " + currentScore + " / {{ total }}";
+
+        function sendGuess() {
+            const userInput = document.getElementById('userInput');
+            const resultMsg = document.getElementById('resultMsg');
+            const guess = userInput.value;
+            const actual = "{{ player['name'] if player else '' }}";
+
+            fetch('/check', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ guess: guess, actual: actual })
+            })
+            .then(res => res.json())
+            .then(data => {
+                resultMsg.innerText = data.msg;
+
+                if (data.status === 'correct') {
+                    document.getElementById('successSound').play();
+                    document.getElementById('pImg').classList.add('revealed');
+                    document.getElementById('nextBtn').classList.remove('with-none');
+                    document.getElementById('nextBtn').classList.remove('d-none');
+
+                    currentScore++;
+                    localStorage.setItem('ipl_score', currentScore);
+                    if(scoreSpan) scoreSpan.innerText = currentScore;
+
+                    // Update high score in DB
+                    fetch('/update_score', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ score: currentScore })
+                    });
+                } else {
+                    document.getElementById('errorSound').play();
+                    resultMsg.classList.add('text-danger');
+                    // Auto-skip after 2 seconds
+                    setTimeout(() => {
+                        location.reload();
+                    }, 2000);
+                }
+            });
+        }
+
+        function resetGame() {
+            // Clear local score
+            localStorage.setItem('ipl_score', 0);
+            // Clear Python session (seen players)
+            fetch('/reset_session').then(() => {
+                window.location.href = '/login';
+            });
+        }
+    </script>
+</body>
+</html>
